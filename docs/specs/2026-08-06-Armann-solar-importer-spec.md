@@ -43,78 +43,51 @@ Technical specification for the U.S. Solar Equipment Importer FX transaction hed
 | Scenario Slug | solar-importer                                                                                                                      |
 
 
+## 1. Problem Statement
 
-\## 1. Problem Statement
+The U.S. Solar Equipment Importer expects a **EUR-denominated receivable with a current USD-equivalent value of approximately $4,500,000**. The exact amount ultimately received in U.S. dollars will depend on the EURUSD exchange rate when the receivable settles.
 
+For the initial model, an indicative spot rate of **1.1000 USD per EUR** is used. At this rate, a $4,500,000 current USD value corresponds to an estimated foreign-currency receivable of approximately **EUR 4,090,909.09**. Once established, the EUR amount represents the fixed contractual receivable; it is the USD value of that receivable that changes as exchange rates move. The assigned indicative forward rate is **1.0875 USD per EUR**.
 
+The primary risk is a decline in EURUSD before settlement. Because EURUSD is quoted as USD per EUR, a lower exchange rate means each euro converts into fewer U.S. dollars. As a result, euro depreciation would reduce the firm's realized USD proceeds and could negatively affect cash-flow forecasts, budgeting, and financial performance.
 
-The U.S. Solar Equipment Importer expects a foreign-currency receivable associated with the EURUSD exchange rate. For modeling purposes, the assigned receivable is treated as \*\*EUR 4,500,000\*\*, because the standardized `FC\_AMT` input represents foreign-currency units and the assigned exchange-rate pair is EURUSD. The scenario information provides an indicative EURUSD forward rate of \*\*1.0875 USD per EUR\*\*.
+The workbook will compare four alternatives: **no hedge, forward hedge, money-market hedge, and put-option hedge**. The objective is to measure the USD proceeds produced by each strategy and provide management with a clear comparison of certainty, cost, financing requirements, downside protection, and potential upside.
 
+## 2. Inputs — Named-Range Contract
 
+All market-sensitive values shown below are **indicative placeholders — replaced with live market data at Stage 4**.
 
-The model assumes a one-year settlement horizon, represented initially by `T\_DAYS = 365`. Using an August 1, 2026 valuation date, the indicative settlement date is August 1, 2027. The exact date should be confirmed against the assigned scenario before the Stage 3 build.
+| Named Range | Description                       | Placeholder Value | Unit        | Stage-4 Source                                                                                      |
+| ----------- | --------------------------------- | ----------------: | ----------- | --------------------------------------------------------------------------------------------------- |
+| `FC_AMT`    | Fixed foreign-currency receivable |      4,090,909.09 | EUR         | Derived initially from $4.5M current USD value ÷ `S0_in`; confirm underlying contractual EUR amount |
+| `S0_in`     | Spot exchange rate at inception   |            1.1000 | USD per EUR | Timestamped live EURUSD spot quote                                                                  |
+| `F0_in`     | Forward rate                      |            1.0875 | USD per EUR | Assigned indicative forward; replace with matching-tenor live forward quote                         |
+| `R_USD`     | USD interest rate                 |             4.00% | Annual %    | Matching-horizon USD market rate                                                                    |
+| `R_FC`      | EUR interest rate                 |             5.18% | Annual %    | Matching-horizon EUR market rate                                                                    |
+| `K_PUT`     | Put option strike                 |            1.1000 | USD per EUR | At/near-market EURUSD option strike                                                                 |
+| `K_CALL`    | Call option strike                |            1.1000 | USD per EUR | At/near-market EURUSD option strike; standardized input only                                        |
+| `PREM_PUT`  | Put premium per unit of FC        |            0.0200 | USD per EUR | Live EURUSD option quote                                                                            |
+| `PREM_CALL` | Call premium per unit of FC       |            0.0200 | USD per EUR | Live EURUSD option quote; standardized input only                                                   |
+| `T_DAYS`    | Days to settlement                |               365 | Days        | Confirmed settlement date minus valuation date                                                      |
 
+### Scenario-value treatment
 
+The assigned **$4,500,000** represents the receivable's USD-equivalent value at the starting exchange rate rather than the contractual foreign-currency amount. Therefore, the initial foreign-currency notional is calculated as:
 
-The business risk is that the euro value of the receivable is fixed while its USD value is not. A decline in EURUSD before settlement would reduce the USD proceeds realized by the company, potentially affecting cash-flow forecasts, margins, and budgeting.
+`FC_AMT = 4,500,000 / S0_in`
 
+Using the indicative `S0_in = 1.1000`:
 
+`FC_AMT ≈ EUR 4,090,909.09`
 
-The model will quantify and compare four outcomes: \*\*no hedge, forward hedge, money-market hedge, and put-option hedge\*\*. The objective is to determine how effectively each hedge protects USD proceeds while identifying the trade-offs among certainty, flexibility, financing requirements, and option premium cost.
+After the foreign-currency amount is established, `FC_AMT` remains fixed throughout the model. The settlement exchange rate `S_T` changes in the sensitivity analysis, causing the USD value of the fixed EUR receivable to rise or fall.
 
+For example, the no-hedge settlement value is:
 
+`USD_NO_HEDGE = FC_AMT × S_T`
 
-> \*\*Scenario normalization note:\*\* The supplied scenario row lists a receivable of 4,500,000 and an EURUSD forward quote. This specification interprets `FC\_AMT` as EUR 4,500,000 to remain consistent with the course's foreign-currency named-range contract. This should be verified against `scenarios.md` before Stage 3.
+This means the starting USD-equivalent value of approximately $4.5 million is **not** treated as a guaranteed future payment.
 
-
-
-\---
-
-
-
-\## 2. Inputs — Named-Range Contract
-
-
-
-All market assumptions must appear on the `Inputs` tab and be assigned the following standardized Excel named ranges exactly. Analyst-selected values below are \*\*indicative placeholders — replaced with live market data at Stage 4\*\*.
-
-
-
-| Named Range | Description                   | Placeholder Value | Unit        | Stage-4 Source                                                                              |
-
-| ----------- | ----------------------------- | ----------------: | ----------- | ------------------------------------------------------------------------------------------- |
-
-| `FC\_AMT`    | Foreign-currency receivable   |         4,500,000 | EUR         | Assigned scenario; confirm against `scenarios.md`                                           |
-
-| `S0\_in`     | EURUSD spot rate at inception |            1.1000 | USD per EUR | Timestamped live EURUSD spot quote                                                          |
-
-| `F0\_in`     | Forward rate to settlement    |            1.0875 | USD per EUR | Assigned indicative forward initially; replace with timestamped live matching-tenor forward |
-
-| `R\_USD`     | USD interest rate             |             4.00% | Annual %    | Timestamped USD money-market or benchmark rate matching settlement horizon                  |
-
-| `R\_FC`      | EUR interest rate             |             5.18% | Annual %    | Timestamped EUR money-market or benchmark rate matching settlement horizon                  |
-
-| `K\_PUT`     | Put option strike             |            1.1000 | USD per EUR | Strike selected at/near live spot from EURUSD option market                                 |
-
-| `K\_CALL`    | Call option strike            |            1.1000 | USD per EUR | Strike selected at/near live spot; retained for standardized input contract                 |
-
-| `PREM\_PUT`  | Put premium per EUR           |            0.0200 | USD         | Timestamped EURUSD option quote                                                             |
-
-| `PREM\_CALL` | Call premium per EUR          |            0.0200 | USD         | Timestamped EURUSD option quote; retained for standardized input contract                   |
-
-| `T\_DAYS`    | Days to settlement            |               365 | Days        | Calculated from confirmed valuation and settlement dates                                    |
-
-
-
-`S0\_in`, `R\_USD`, `R\_FC`, option strikes, and option premiums are analyst-selected placeholders only and are not represented as current market observations.
-
-
-
-The placeholder rates are intended to produce an internally understandable model for the Stage 3 build. Stage 4 will replace all market-sensitive assumptions with sourced and timestamped values.
-
-
-
-\---
 
 
 
